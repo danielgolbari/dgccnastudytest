@@ -127,7 +127,7 @@ function go(m,r){
  const sb=m.startsWith('subj:')?m.slice(5):null,fq=m.startsWith('find:')?m.slice(5):null;
  const ok=x=>m==='uniq'?(x.type!=='lab'&&GR(x)&&UNQ.has(x.id)):m==='saved'?(x.type!=='lab'&&GR(x)&&SV.has(x.id)):fq?(x.type!=='lab'&&GR(x)&&fIds(fq).has(x.id)):sb?(x.type!=='lab'&&GR(x)&&SJ[x.id]===sb):x.type==='lab'?(m==='lab'||m==='wrong'||m==='done'):GR(x)&&(m==='all'||m==='practice'||x.type===m||m==='wrong'||m==='new'||m==='done');
  Q=D.filter(x=>ok(x)&&(m==='wrong'?S[x.id]===0:m==='done'?S[x.id]!==undefined:m==='new'?S[x.id]===undefined&&x.type!=='lab':true));
- if(!Q.length){alert('No questions here');return}
+ if(!Q.length){alert(m==='saved'?'Nothing saved yet. Tap the ☆ on any question to save it.':'No questions here');return}
  if(r)Q=shuf(Q);i=0;sc={r:0,w:0,seen:new Set()};show()}
 const TL={regular:'Multiple choice',drag:'Drag & drop',lab:'Lab'};
 function show(){
@@ -234,7 +234,7 @@ function svMenu(){dock('');const L=[...SV].map(id=>D.find(x=>x.id===id)).filter(
  ${L.map(x=>`<div class="svl"><button class="o" onclick="${x.type==='lab'?`labOpen(${x.id})`:`svOpen(${x.id})`}"><u>#${x.id}</u><span><b>${x.type==='lab'?esc(labName(x.id)):esc((x.q||'').slice(0,90))}</b><br><small style="color:var(--m)">${TL[x.type]}${SJ[x.id]?' · '+esc(SJ[x.id]):''}</small></span></button><button class="svx" onclick="svTog(${x.id})" aria-label="Remove">✕</button></div>`).join('')}`;window.scrollTo(0,0)}
 function svOpen(id){const q=D.find(x=>x.id===id);if(!q)return;Q=[q];i=0;sc={r:0,w:0,seen:new Set()};show()}
 function chMenu(){dock('');
- $.innerHTML=`<div class="top"><button class="back" onclick="home()">‹</button><h1 style="margin:0;font-size:24px">Challenges</h1></div><div class="sub" style="margin:0 2px 14px">Pick a game</div><div class="grid">${CH.map(c=>`<button class="tile" onclick="${c.id==='saved'?'svMenu()':c.id==='uniq'?`go('uniq',1)`:`chStart('${c.id}')`}"><i>${c.ic}</i><span><b>${c.n}</b><small>${c.d}</small><small style="display:block;color:var(--a)">${bestTxt(c.id)}</small></span></button>`).join('')}</div>`;window.scrollTo(0,0)}
+ $.innerHTML=`<div class="top"><button class="back" onclick="home()">‹</button><h1 style="margin:0;font-size:24px">Challenges</h1></div><div class="sub" style="margin:0 2px 14px">Pick a game</div><div class="grid">${CH.map(c=>`<button class="tile" onclick="${c.id==='saved'?`go('saved',1)`:c.id==='uniq'?`go('uniq',1)`:`chStart('${c.id}')`}"><i>${c.ic}</i><span><b>${c.n}</b><small>${c.d}</small><small style="display:block;color:var(--a)">${bestTxt(c.id)}</small></span></button>`).join('')}</div>`;window.scrollTo(0,0)}
 
 let dg={sel:null,drag:null};
 const isSeq=t=>String(t.id).startsWith('seq-');
@@ -739,4 +739,4 @@ function syncInit(){if(!FBCFG)return;if(localStorage.getItem(SYON)==='1'){SYST.s
  window.addEventListener('online',()=>{if(fb&&fb.auth.currentUser)syncRun()});
  window.addEventListener('pagehide',()=>{});}
 syncInit();
-</script><div id="ver">v2.2.2</div></body></html>
+</script><div id="ver">v2.2.3</div></body></html>
