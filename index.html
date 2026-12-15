@@ -67,7 +67,24 @@ function svSave(){try{localStorage.setItem(SVK,JSON.stringify([...SV]))}catch(e)
 function svBtn(id,c){const on=SV.has(id);return `<button class="svb ${c||''}${on?' on':''}" data-sv="${id}" onclick="svTog(${id},this)" title="Save for later" aria-label="Save for later">${on?'★':'☆'}</button>`}
 function svTog(id,b){if(SV.has(id))SV.delete(id);else SV.add(id);svSave();document.querySelectorAll('[data-sv="'+id+'"]').forEach(x=>{const on=SV.has(id);x.classList.toggle('on',on);x.textContent=on?'★':'☆'});vib(8);const e=document.getElementById('svc');if(e)svMenu()}
 const BADX={25:1,12:1,83:1,58:1,32:1,74:1,138:1,128:1,137:1,40:1};function bulb(b){const x=b.parentNode.querySelector('.sbox');if(x){const on=x.style.display==='none';x.style.display=on?'block':'none';b.classList.toggle('on',on)}}function imgH(q){const o=IMG[q.id],sc=SRC[q.id];let h='';if(o)h+=`<img class="exh" src="${o}" alt="exhibit" onclick="zoomImg(this)"><div class="exz">Tap the picture to enlarge</div>`;if(!sc)return h;const auto=/exhibit/i.test(q.q)&&(!o||BADX[q.id]);return `<button class="bulb${auto?' on':''}" onclick="bulb(this)" title="Show the original screenshot">💡</button>`+h+`<div class="sbox" style="display:${auto?'block':'none'}"><img class="exh" src="${sc}" alt="original screenshot" onclick="zoomImg(this)"><div class="exz">Original question screenshot (tap to enlarge)</div></div>`}function zoomImg(el){const o=document.createElement('div');o.className='zov';o.innerHTML='<button class="zx">✕ Close</button><div class="zs"><img src="'+el.src+'"></div>';o.querySelector('.zx').onclick=()=>o.remove();document.body.appendChild(o)}let CS=true;try{CS=localStorage.getItem('ccna_cs_v1')!=='0'}catch(e){}
-function exHTML(q,bad){const e=EX[q.id];if(!e)return'';return `<div class="qc ex"><span class="tag">Explanation</span><div class="exb">${esc(e.ex||'')}</div>${(bad||[]).filter(x=>x[1]).map(x=>`<div class="exw"><b>✗ ${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>`}
+
+const LRUN="[A-F](?:(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+|\\s+or\\s+|\\s*&\\s*)[A-F](?![\\w'’-]))*",NBL="(?<![\\w'’-])";
+let RFS=null,TKR=null;try{const PR="(?:[Ii]s|[Aa]re|[Ww]as|[Ww]ere|[Ww]hy|[Aa]s in|[Bb]e|[Tt]hat is|[Ss]o|[Tt]hen|[Nn]ot|[Bb]ecause|[Mm]akes?|[Oo]nly|[Aa]lso|[Ee]ither|[Cc]hoose|[Pp]ick)";
+RFS=[[new RegExp("\\(("+LRUN+")\\)","g"),0],[new RegExp("\\b(?:[Oo]ptions?|[Aa]nswers?|[Cc]hoices?)\\s+("+LRUN+")(?![\\w'’-])","g"),0],[new RegExp(NBL+PR+"\\s+("+LRUN+")(?![\\w'’-])(?=[\\s.,:;)!?])","g"),0],[new RegExp(NBL+"("+LRUN+")(?![\\w'’-])\\s+(?:is|are|looks?|has|have|matches|fits)\\s+(?:also\\s+)?(?:right|correct|the|wrong|not|incorrect|best|only|valid|true|false|a|an|too|very)\\b","g"),1]];
+TKR=new RegExp(NBL+"([B-F])(?![\\w'’-])","g")}catch(e){RFS=null}
+function lcov(t){const P=new Set();for(const[re,st]of RFS){re.lastIndex=0;let m;while((m=re.exec(t))){const g=m[1],s=st?m.index:m.index+m[0].lastIndexOf(g);for(let j=0;j<g.length;j++)if(/[A-F]/.test(g[j]))P.add(s+j)}}return P}
+function lunc(t){TKR.lastIndex=0;const P=lcov(t);let m;while((m=TKR.exec(t)))if(!P.has(m.index))return true;return false}
+const ELG={};
+function shOK(q){if(q.type!=='regular'||!RFS||q.opts.length<2)return false;if(ELG[q.id]!==undefined)return ELG[q.id];let ok=true;try{const e=EX[q.id]||{};TKR.lastIndex=0;if(TKR.test(q.q+' '+q.opts.join(' ')))ok=false;if(ok)for(const t of [e.ex||''].concat(Object.values(e.wx||{})))if(lunc(t)){ok=false;break}}catch(err){ok=false}return ELG[q.id]=ok}
+function rmap(t,mp){if(!mp||!t)return t;const P=lcov(t),a=t.split('');P.forEach(p=>{if(mp[a[p]])a[p]=mp[a[p]]});return a.join('')}
+const LASTP={};
+function shufView(q){if(!shOK(q))return q;const n=q.opts.length;let P,tries=0;do{P=shuf([...Array(n).keys()]);tries++}while(tries<20&&(P.every((x,k)=>x===k)||(LASTP[q.id]||'')===P.join(',')));LASTP[q.id]=P.join(',');
+ const mp={};P.forEach((o,k)=>mp[L[o]]=L[k]);
+ return Object.assign({},q,{opts:P.map(j=>q.opts[j]),ans:q.ans.split(',').map(x=>mp[x]).sort().join(','),_P:P,_m:mp})}
+const baseQ=q=>D.find(x=>x.id===q.id)||q;
+function wxOf(q,k){const e=EX[q.id]||{};const o=q._P?L[q._P[k]]:L[k];return rmap((e.wx||{})[o],q._m)}
+
+function exHTML(q,bad){const e=EX[q.id];if(!e)return'';return `<div class="qc ex"><span class="tag">Explanation</span><div class="exb">${esc(rmap(e.ex||'',q&&q._m))}</div>${(bad||[]).filter(x=>x[1]).map(x=>`<div class="exw"><b>✗ ${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>`}
 const K='ccna_stats_v1';let S={};try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
 let B={};try{B=JSON.parse(localStorage.getItem('ccna_best_v1')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));localStorage.setItem('ccna_best_v1',JSON.stringify(B))}catch(e){};try{syncTouch()}catch(e){}};
@@ -106,7 +123,7 @@ function subjMenu(){dock('');const A=D.filter(x=>x.type!=='lab'&&GR(x)),L=D.filt
 let Q=[],i=0,sel=[],asg={},done=false,sc={r:0,w:0};
 function shuf(a){a=a.slice();for(let j=a.length-1;j>0;j--){const k=Math.random()*(j+1)|0;[a[j],a[k]]=[a[k],a[j]]}return a}
 const dock=(h)=>{DK.innerHTML=h?`<div class="dock">${h}</div>`:''};
-function home(){
+function home(){if(typeof TS!=='undefined'&&TS)TS.view=false;
  TESTRET=false;
  const A=D.filter(x=>x.type==='lab'||GR(x)),n=t=>A.filter(x=>x.type===t).length,w=A.filter(x=>S[x.id]===0).length,r=A.filter(x=>S[x.id]===1).length,u=A.length-r-w,p=Math.round(r/A.length*100);
  dock('');
@@ -130,22 +147,26 @@ function home(){
  window.scrollTo(0,0)}
 let TESTRET=false;
 let TS=null;
+const fmtT=ms=>{const t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60,z=x=>(x<10?'0':'')+x;return(h?h+':'+z(m):m)+':'+z(s)};
+function tmrTick(){let e=document.getElementById('tmr');if(!e){e=document.createElement('div');e.id='tmr';e.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:70;padding:3px 12px;border-radius:12px;border:1px solid var(--b);background:var(--c);color:var(--t);font:600 13px/1.4 ui-monospace,Menlo,monospace;pointer-events:none;display:none';document.body.appendChild(e)}
+ if(TS&&TS.view&&!TS.fin){e.style.display='block';e.textContent='⏱ '+fmtT(Date.now()-TS.t0)}else e.style.display='none'}
+setInterval(tmrTick,500);
 const tsBtn=()=>{const k=TS.chk[LB.id],last=TS.li>=TS.ls.length-1;return`<button class="main ${k?'g':'r'}" onclick="testNext()">${last?(TS.o==='labs'&&!TS.sc?'Next: questions':'Finish test'):'Next lab'}</button>`};
 function tsChk(all,pc){if(!TESTRET||!TS||!LB)return;if(TS.chk[LB.id]===undefined){TS.chk[LB.id]=all?1:0;TS.pct[LB.id]=pc}const b=document.querySelector('.dock.lbk .main');if(b)b.outerHTML=tsBtn()}
-function testStart(o){const qs=shuf(D.filter(x=>x.type!=='lab'&&GR(x))).slice(0,60),ls=shuf(D.filter(x=>x.type==='lab')).slice(0,6).map(x=>x.id);TS={o,qs,ls,li:0,chk:{},pct:{},sc:null};if(o==='labs')testLabs();else testQuiz()}
-function testQuiz(){TESTRET=false;Q=TS.qs;i=0;sc={r:0,w:0,seen:new Set(),tq:1};show()}
-function testLabs(){TS.li=0;TESTRET=true;labOpen(TS.ls[0])}
+function testStart(o){const qs=shuf(D.filter(x=>x.type!=='lab'&&GR(x))).slice(0,60),ls=shuf(D.filter(x=>x.type==='lab')).slice(0,6).map(x=>x.id);TS={o,qs,ls,li:0,chk:{},pct:{},sc:null,t0:Date.now(),view:true,fin:false};if(o==='labs')testLabs();else testQuiz()}
+function testQuiz(){TESTRET=false;TS.view=true;Q=TS.qs;i=0;sc={r:0,w:0,seen:new Set(),tq:1};show()}
+function testLabs(){TS.li=0;TESTRET=true;TS.view=true;labOpen(TS.ls[0])}
 function testNext(){if(!TS)return;if(TS.li<TS.ls.length-1){TS.li++;labOpen(TS.ls[TS.li]);return}
  if(TS.o==='labs'&&!TS.sc){testQuiz();return}testDone()}
-function testDone(){TESTRET=false;const lid=TS.ls.slice();LB=null;dock(`<button class="main" onclick="home()">Home</button>`);const nl=lid.length,ln=Object.values(TS.chk).filter(x=>x).length,q=TS.sc||{r:0,w:0},nq=TS.qs.length,lp=40/nl,pts=q.r+ln*lp,max=nq+40,f=x=>Math.round(x*10)/10,pc=Math.round(pts/max*100),qp=nq?Math.round(q.r/nq*100):0,lpc=Math.round(ln/nl*100);
+function testDone(){TESTRET=false;TS.view=false;TS.fin=true;TS.el=Date.now()-TS.t0;tmrTick();const lid=TS.ls.slice();LB=null;dock(`<button class="main" onclick="home()">Home</button>`);const nl=lid.length,ln=Object.values(TS.chk).filter(x=>x).length,q=TS.sc||{r:0,w:0},nq=TS.qs.length,lp=40/nl,pts=q.r+ln*lp,max=nq+40,f=x=>Math.round(x*10)/10,pc=Math.round(pts/max*100),qp=nq?Math.round(q.r/nq*100):0,lpc=Math.round(ln/nl*100);
  const col=p=>p>=100?'var(--g)':p>=50?'#f0a040':'var(--r)';
  const rows=lid.map((id,k)=>{const p=TS.pct[id]||0;return`<div style="display:flex;align-items:center;gap:8px;padding:10px 0;font-size:14px"><i style="width:10px;height:10px;border-radius:50%;background:${col(p)};box-shadow:0 0 8px ${col(p)};flex:none"></i><span style="color:var(--m);flex:none">Lab ${k+1}</span><div style="flex:1;height:3px;border-radius:2px;background:var(--b);overflow:hidden"><div style="width:${p}%;height:100%;background:${col(p)}"></div></div><b style="color:${col(p)};flex:none;min-width:38px;text-align:right">${p}%</b></div>`}).join('');
  const rg=(p,sz,glow)=>`<div style="width:${sz}px;height:${sz}px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:conic-gradient(#6f93e8 0,#8d7fd6 calc(${p}*1%),var(--b) 0);${glow?'box-shadow:0 0 34px rgba(122,162,247,.28)':''}"><b style="width:${sz-22}px;height:${sz-22}px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:${sz>150?38:26}px;font-weight:800;color:var(--t)">${p}%</b></div>`;
  const cap=(a,b)=>`<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--m);margin-top:12px">${a}</div><div style="font-size:19px;font-weight:700;color:var(--t);margin-top:2px">${b}</div>`;
- $.innerHTML=`<div class="res" style="padding:20px 2px 100px"><h1 style="margin:0 0 26px">Test finished</h1><div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;text-align:center"><div>${rg(qp,136)}${cap('Questions',q.r+' / '+nq)}</div><div style="text-align:left"><div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--m);margin-bottom:2px">Labs · ${ln} / ${nl} correct</div>${rows}</div></div><div style="margin-top:36px">${rg(pc,180,1)}${cap('Final score',f(pts)+' / '+max)}</div><div class="sub" style="margin-top:18px;font-size:13px">Question = 1 point · lab = ${f(lp)} points (6 labs = 40)</div></div>`;window.scrollTo(0,0)}
-function testMenu(){TESTRET=false;dock('');$.innerHTML=`<div class="top"><button class="back" onclick="chMenu()">‹</button><h1 style="margin:0;font-size:24px">📝 Test</h1></div><div class="sub" style="margin:0 2px 14px">60 random questions + 6 random labs. Which part do you want first?</div><button class="tile big" style="width:100%;margin-bottom:12px" onclick="testStart('q')"><i>❓</i><span><b>Questions first</b><small>60 questions, then 6 labs one after another</small></span></button><button class="tile big" style="width:100%" onclick="testStart('labs')"><i>🖥️</i><span><b>Labs first</b><small>6 labs one after another, then 60 questions</small></span></button>`;window.scrollTo(0,0)}
+ $.innerHTML=`<div class="res" style="padding:20px 2px 100px"><h1 style="margin:0 0 26px">Test finished</h1><div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;text-align:center"><div>${rg(qp,136)}${cap('Questions',q.r+' / '+nq)}</div><div style="text-align:left"><div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--m);margin-bottom:2px">Labs · ${ln} / ${nl} correct</div>${rows}</div></div><div style="margin-top:36px">${rg(pc,180,1)}${cap('Final score',f(pts)+' / '+max)}<div style="margin-top:12px;font:600 16px ui-monospace,Menlo,monospace;color:var(--m)">⏱ Time ${fmtT(TS.el)}</div></div><div class="sub" style="margin-top:18px;font-size:13px">Question = 1 point · lab = ${f(lp)} points (6 labs = 40)</div></div>`;window.scrollTo(0,0)}
+function testMenu(){TESTRET=false;if(TS)TS.view=false;dock('');$.innerHTML=`<div class="top"><button class="back" onclick="chMenu()">‹</button><h1 style="margin:0;font-size:24px">📝 Test</h1></div><div class="sub" style="margin:0 2px 14px">60 random questions + 6 random labs. Which part do you want first?</div><button class="tile big" style="width:100%;margin-bottom:12px" onclick="testStart('q')"><i>❓</i><span><b>Questions first</b><small>60 questions, then 6 labs one after another</small></span></button><button class="tile big" style="width:100%" onclick="testStart('labs')"><i>🖥️</i><span><b>Labs first</b><small>6 labs one after another, then 60 questions</small></span></button>`;window.scrollTo(0,0)}
 function go(m,r){
- TESTRET=false;
+ TESTRET=false;if(TS)TS.view=false;
  const sb=m.startsWith('subj:')?m.slice(5):null,fq=m.startsWith('find:')?m.slice(5):null;
  const ok=x=>m==='uniq'?(x.type!=='lab'&&GR(x)&&UNQ.has(x.id)):m==='saved'?(x.type!=='lab'&&GR(x)&&SV.has(x.id)):fq?(x.type!=='lab'&&GR(x)&&fIds(fq).has(x.id)):sb?(x.type!=='lab'&&GR(x)&&SJ[x.id]===sb):x.type==='lab'?(m==='lab'||m==='wrong'||m==='done'):GR(x)&&(m==='all'||m==='practice'||x.type===m||m==='wrong'||m==='new'||m==='done');
  Q=D.filter(x=>ok(x)&&(m==='wrong'?S[x.id]===0:m==='done'?S[x.id]!==undefined:m==='new'?S[x.id]===undefined&&x.type!=='lab':true));
@@ -155,7 +176,7 @@ const TL={regular:'Multiple choice',drag:'Drag & drop',lab:'Lab'};
 function show(){
  if(i>=Q.length){const t=sc.r+sc.w,p=t?Math.round(sc.r/t*100):0;dock(`<button class="main" onclick="home()">Home</button>`);
   $.innerHTML=`<div class="res"><h1>Done</h1><div class="ring" style="--p:${p}"><b>${p}%</b></div><div class="sub">${sc.r} correct · ${sc.w} wrong</div></div>`;if(sc.tq&&TS){TS.sc={r:sc.r,w:sc.w,p};dock(TS.o==='q'?`<button class="main" onclick="testLabs()">Start the 6 labs</button>`:`<button class="main" onclick="testDone()">Finish test</button>`)}return}
- const q=Q[i];sel=[];asg={};done=false;
+ const q=Q[i]=shufView(baseQ(Q[i]));sel=[];asg={};done=false;
  let h=`<div class="top"><button class="back" onclick="home()">‹</button><div class="bar"><i style="width:${i/Q.length*100}%"></i></div><div class="cnt">${i+1}/${Q.length}</div></div>
  <div class="qc"><span class="tag">${TL[q.type]} · #${q.id}${SJ[q.id]?' · '+esc(SJ[q.id]):''}</span>${svBtn(q.id)}${imgH(q)}<div class="q">${esc(q.q)}</div></div>`;
  let main='';
@@ -175,7 +196,7 @@ function fin(q,good,bad){done=true;const ex=document.getElementById('exp');if(ex
 function chk(){if(done)return;const q=Q[i];
  if(q.type==='regular'){const a=q.ans.split(',').map(x=>L.indexOf(x));
   q.opts.forEach((_,k)=>{const e=document.getElementById('o'+k);e.classList.remove('sel');if(a.includes(k))e.classList.add('ok');else if(sel.includes(k))e.classList.add('bad')});
-  const e=EX[q.id]||{};fin(q,a.length===sel.length&&a.every(x=>sel.includes(x)),sel.filter(k=>!a.includes(k)).map(k=>[L[k]+'. '+q.opts[k],(e.wx||{})[L[k]]]))}
+  const e=EX[q.id]||{};fin(q,a.length===sel.length&&a.every(x=>sel.includes(x)),sel.filter(k=>!a.includes(k)).map(k=>[L[k]+'. '+q.opts[k],wxOf(q,k)]))}
  else{const T=q.matching.targets,want={};
   q.matching.answer_mappings.forEach(m=>{want[+m.option_id.split('-O')[1]-1]=T.findIndex(t=>t.id===m.target_id)});
   let good=true;const bad=[],ee=EX[q.id]||{};
@@ -221,7 +242,7 @@ function hud(){const e=document.getElementById('hud');if(!e||!C)return;const c=C
  e.innerHTML=h}
 function chShow(){
  if(C.i>=C.Q.length){chEnd();return}
- const q=C.Q[C.i],c=C.c,multi=q.ans.includes(',');C.lock=false;C.sel=[];C.qt=Date.now();
+ const q=C.Q[C.i]=shufView(baseQ(C.Q[C.i])),c=C.c,multi=q.ans.includes(',');C.lock=false;C.sel=[];C.qt=Date.now();
  let h=`<div class="top"><button class="back" onclick="chQuit()">‹</button><div class="bar"><i style="width:${c.cnt||c.multi?C.i/C.Q.length*100:0}%"></i></div><div class="cnt">${c.cnt||c.multi?(C.i+1)+'/'+C.Q.length:'#'+(C.i+1)}</div></div><div class="hud" id="hud"></div>
  <div class="qc"><span class="tag">${c.n}</span>${svBtn(q.id)}${imgH(q)}<div class="q">${esc(q.q)}</div></div>`;
  if(multi)h+=`<div class="hint">Select ${q.ans.split(',').length} answers</div>`;
@@ -237,7 +258,7 @@ function chAnswer(m){if(C.lock)return;C.lock=true;const q=C.Q[C.i],a=q.ans.split
  S[q.id]=good?1:0;
  if(good){C.ok++;C.streak++;C.best=Math.max(C.best,C.streak);vib(12)}else{C.streak=0;if(C.c.lives)C.lives--;vib([30,40,30])}
  save();hud();C.pa=Date.now();const ee=EX[q.id]||{},ex=document.getElementById('exp');
- if(ex){ex.innerHTML=(good?'':`<div class="tag" style="color:var(--r)">${m==='check'?'Wrong':'Time is up'}</div>`)+exHTML(q,C.sel.filter(k=>!a.includes(k)).map(k=>[L[k]+'. '+q.opts[k],(ee.wx||{})[L[k]]]));setTimeout(()=>ex.scrollIntoView({behavior:'smooth',block:'nearest'}),50)}
+ if(ex){ex.innerHTML=(good?'':`<div class="tag" style="color:var(--r)">${m==='check'?'Wrong':'Time is up'}</div>`)+exHTML(q,C.sel.filter(k=>!a.includes(k)).map(k=>[L[k]+'. '+q.opts[k],wxOf(q,k)]));setTimeout(()=>ex.scrollIntoView({behavior:'smooth',block:'nearest'}),50)}
  dock(`<button class="main ${good?'g':'r'}" onclick="chNext()">${good?'✓ Correct':'✗ Wrong'} · Next</button>`)}
 function chNext(){if(!C||!C.pa)return;C.t0+=Date.now()-C.pa;C.pa=0;if(C.c.lives&&C.lives<=0){chEnd();return}C.i++;chShow()}
 function chQuit(){stopT();C=null;chMenu()}
@@ -628,15 +649,15 @@ return labs})();
 
 /* ===== LAB UI ===== */
 let LB=null;const LK='ccna_lab_v1';
-const lsave=()=>{try{const a=JSON.parse(localStorage.getItem(LK)||'{}');a[LB.id]=LB.log;localStorage.setItem(LK,JSON.stringify(a))}catch(e){};try{syncTouch(LB.id)}catch(e){}};
+const lsave=()=>{if(TESTRET)return;try{const a=JSON.parse(localStorage.getItem(LK)||'{}');a[LB.id]=LB.log;localStorage.setItem(LK,JSON.stringify(a))}catch(e){};try{syncTouch(LB.id)}catch(e){}};
 const lload=id=>{try{return(JSON.parse(localStorage.getItem(LK)||'{}')[id])||[]}catch(e){return[]}};
 const LCAT=[['OSPF lab',[285,298,299,307]],['IP addressing lab',[287,288,293,296,297,304,310,311]],['Static routing lab',[306,308]],['ACL & device security lab',[312,313]]];
 const labName=id=>{const c=LCAT.find(x=>x[1].includes(id));if(c)return c[0]+(c[1].length>1?' '+(c[1].indexOf(id)+1):'');const sw=LabSpecs.map(x=>x.id).filter(i=>!LCAT.some(x=>x[1].includes(i)));return 'Switch config lab '+(sw.indexOf(id)+1)};
-function labMenu(){TESTRET=false;dock('');LB=null;
+function labMenu(){TESTRET=false;if(TS)TS.view=false;dock('');LB=null;
  $.innerHTML=`<div class="top"><button class="back" onclick="home()">‹</button><h1 style="margin:0;font-size:24px">Labs</h1></div><div class="sub" style="margin:0 2px 14px">Configure the devices in a mini CLI simulator, then press Check.</div>`+
  LabSpecs.map(s=>{const st=S[s.id];return`<button class="o" onclick="labOpen(${s.id})"><u>${st===1?'✓':'•'}</u><span><b>${esc(labName(s.id))}</b><br><small style="color:var(--m)">${esc(s.t)}</small></span></button>`}).join('');window.scrollTo(0,0)}
 function labOpen(id){const sp=LabSpecs.find(x=>x.id===id);const Dv=Sim.mkLab(sp);const cons=sp.dv.filter(x=>x[1]==='r'||x[1]==='s').map(x=>x[0]);
- LB={id,sp,D:Dv,cons,cur:cons[0],log:lload(id),hp:{}};cons.forEach(n=>{Dv[n].out=[]});
+ LB={id,sp,D:Dv,cons,cur:cons[0],log:TESTRET?[]:lload(id),hp:{}};cons.forEach(n=>{Dv[n].out=[]});
  LB.log.forEach(([dn,l])=>labExec(dn,l,true));
  const q=D.find(x=>x.id===id);
  const col={r:'#6f93e8',s:'#7cc59a',p:'#8d97ab',u:'#9a86e0'};
@@ -648,7 +669,7 @@ function labOpen(id){const sp=LabSpecs.find(x=>x.id===id);const Dv=Sim.mkLab(sp)
   svg+=`<g class="nd" data-n="${esc(n)}" onclick="labSel('${esc(n)}')">${shape}<text x="${x}" y="${y+(t==='p'?24:30)}" font-size="10" fill="var(--t)" text-anchor="middle">${esc(n)}</text></g>`});
  svg+='</svg>';
  $.innerHTML=`<div class="top"><button class="back" onclick="${TESTRET?'testMenu()':'labMenu()'}">‹</button><h1 style="margin:0;font-size:20px;flex:1">${esc(labName(id))}${TESTRET&&TS?' · '+(TS.li+1)+'/'+TS.ls.length:''}</h1>${svBtn(id,'inl')}</div>
- <div class="qc"><span class="tag">Task</span><div class="q" style="font-size:16px">${esc(q.q)}</div>${sp.note?`<div class="hint" style="margin:10px 0 0">ℹ️ ${esc(sp.note)}</div>`:''}</div>
+ <div class="qc"><span class="tag">Task</span><div class="q" style="font-size:16px">${esc(q.q)}</div>${sp.note?`<div class="hint" style="margin:10px 0 0">ℹ️ ${esc(sp.note)}</div>`:''}<div class="hint" style="margin:10px 0 0">💾 Only saved configuration counts. Finish with <b>wr</b> (write memory) on each device.</div></div>
  ${svg}<div class="tabs" id="tabs"></div><div class="csrow"><span>Treat names as case-sensitive (VLAN, ACL, user names)</span><button class="csb ${CS?'on':''}" id="csb" onclick="csTog()">${CS?'ON':'OFF'}</button></div><div class="csrow"><span>Show my progress % (like Packet Tracer)</span><button class="csb ${PG?'on':''}" id="pgb" onclick="pgTog()">${PG?'ON':'OFF'}</button></div><div id="prog"></div><div class="term" id="term"></div>
  <div class="cli"><span id="pmt"></span><input id="cin" onpaste="labPaste(event)" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="send" onkeydown="labKey(event)"></div>
  <div class="qb"><button onclick="labTab()">⇥ Tab</button><button onclick="labQ()">?</button><button onclick="labHist(-1)">↑</button><button onclick="labHist(1)">↓</button><button onclick="labRunIn()">↵ Enter</button></div>
@@ -668,7 +689,9 @@ function labTab(){const i=document.getElementById('cin');i.value=Sim.complete(LB
 function labQ(){const i=document.getElementById('cin');i.value=i.value.replace(/\?$/,'')+'?';labRunIn()}
 function labHist(k){const h=LB.hp[LB.cur]||[];if(!h.length)return;let p=LB.hi===null||LB.hi===undefined?h.length:LB.hi;p=Math.max(0,Math.min(h.length,p+k));LB.hi=p;document.getElementById('cin').value=h[p]||''}
 let PG=false;try{PG=localStorage.getItem('ccna_pg_v1')==='1'}catch(e){}
-function labPct(){const DD=CS?LB.D:csView(LB.D);const r=LB.sp.ck.map(([l,f,h])=>{let ok=false;try{ok=!!f(DD)}catch(e){}return[l,ok,!!h]});return[r.filter(x=>x[1]).length,r.length,r]}
+const isWr=l=>/^(do\s+)?(wr(i(te?)?)?(\s+m\w*)?|copy\s+r\w*(-\w+)?\s+s\w*(-\w+)?)$/i.test(l.trim());
+function savedDD(){const Dv=Sim.mkLab(LB.sp),last={};LB.log.forEach(([dn,l],k)=>{if(isWr(l))last[dn]=k});LB.cons.forEach(n=>{if(Dv[n])Dv[n].out=[]});LB.log.forEach(([dn,l],k)=>{if(last[dn]!==undefined&&k<=last[dn]&&Dv[dn])try{Sim.exec(Dv,Dv[dn],l)}catch(e){}});return CS?Dv:csView(Dv)}
+function labPct(){const DD=savedDD();const r=LB.sp.ck.map(([l,f,h])=>{let ok=false;try{ok=!!f(DD)}catch(e){}return[l,ok,!!h]});return[r.filter(x=>x[1]).length,r.length,r]}
 let PL=false;function plTog(){PL=!PL;pgDraw()}
 function pgDraw(){const e=document.getElementById('prog');if(!e)return;if(!PG){e.innerHTML='';return}const[n,m,r]=labPct(),p=Math.round(n/m*100),ok=n===m;if(ok&&S[LB.id]!==1){S[LB.id]=1;save();vib([15,30,15])}
  const vis=r.filter(x=>!x[2]),hid=r.filter(x=>x[2]);
@@ -678,11 +701,11 @@ function pgTog(){PG=!PG;try{localStorage.setItem('ccna_pg_v1',PG?'1':'0')}catch(
 function csTog(){CS=!CS;try{localStorage.setItem('ccna_cs_v1',CS?'1':'0')}catch(e){}const b=document.getElementById('csb');if(b){b.classList.toggle('on',CS);b.textContent=CS?'ON':'OFF'}const rs=document.getElementById('res');if(rs&&rs.innerHTML.trim()&&typeof LB!=='undefined'&&LB)labCheck(1)}
 const ciObj=o=>new Proxy(o,{get:(t,k)=>{if(k in t||typeof k!=='string')return t[k];const f=Object.keys(t).find(x=>x.toLowerCase()===k.toLowerCase());return f===undefined?undefined:t[f]}});
 const csView=D=>new Proxy(D,{get:(t,k)=>{const d=t[k];return d&&typeof d==='object'&&d.acls?new Proxy(d,{get:(a,b)=>b==='acls'?ciObj(a.acls):a[b]}):d}});
-function labCheck(quiet){const sp=LB.sp;const DD=CS?LB.D:csView(LB.D);const r=sp.ck.map(([l,f,h])=>{let ok=false;try{ok=!!f(DD)}catch(e){}return[l,ok,h]});const n=r.filter(x=>x[1]).length,all=n===r.length;
+function labCheck(quiet){const sp=LB.sp;const DD=savedDD();const DL=CS?LB.D:csView(LB.D);const live=sp.ck.every(([l,f])=>{try{return !!f(DL)}catch(e){return false}});const r=sp.ck.map(([l,f,h])=>{let ok=false;try{ok=!!f(DD)}catch(e){}return[l,ok,h]});const n=r.filter(x=>x[1]).length,all=n===r.length;
  if(all)S[LB.id]=1;save();tsChk(all,Math.round(n/r.length*100));if(!quiet)vib(all?[15,30,15]:[30,40,30]);
- document.getElementById('res').innerHTML=`<div class="qc" style="margin-top:14px"><span class="tag" style="${all?'color:var(--g);background:rgba(124,197,154,.15)':''}">${all?'All requirements met · 100%':n+' / '+r.length+' requirements met · '+Math.round(n/r.length*100)+'%'}</span><div class="pbar"><i style="width:${Math.round(n/r.length*100)}%"></i></div>${r.filter(x=>!x[2]).map(([l,ok])=>`<div class="ck ${ok?'ok':'bad'}"><b>${ok?'✓':'✗'}</b><span>${esc(l)}</span></div>`).join('')}${r.some(x=>x[2])?'<div class="hint" style="margin:14px 0 4px">Hidden requirements (not written in the task)</div>'+r.filter(x=>x[2]).map(([l,ok,h])=>`<div class="ck ${ok?'ok':'bad'}"><b>${ok?'✓':'✗'}</b><span>${esc(l)}<small style="display:block;color:var(--m);margin-top:3px">${esc(h)}</small></span></div>`).join(''):''}</div>${exHTML({id:LB.id})}`;
+ document.getElementById('res').innerHTML=`<div class="qc" style="margin-top:14px"><span class="tag" style="${all?'color:var(--g);background:rgba(124,197,154,.15)':''}">${all?'All requirements met · 100%':n+' / '+r.length+' requirements met · '+Math.round(n/r.length*100)+'%'}</span><div class="pbar"><i style="width:${Math.round(n/r.length*100)}%"></i></div>${!all&&live?'<div class="hint" style="margin:10px 0 0">💾 Your configuration is correct but not saved. Run <b>wr</b> (write memory) on every device you changed.</div>':''}${r.filter(x=>!x[2]).map(([l,ok])=>`<div class="ck ${ok?'ok':'bad'}"><b>${ok?'✓':'✗'}</b><span>${esc(l)}</span></div>`).join('')}${r.some(x=>x[2])?'<div class="hint" style="margin:14px 0 4px">Hidden requirements (not written in the task)</div>'+r.filter(x=>x[2]).map(([l,ok,h])=>`<div class="ck ${ok?'ok':'bad'}"><b>${ok?'✓':'✗'}</b><span>${esc(l)}<small style="display:block;color:var(--m);margin-top:3px">${esc(h)}</small></span></div>`).join(''):''}</div>${exHTML({id:LB.id})}`;
 if(!quiet)document.getElementById('res').scrollIntoView({behavior:'smooth',block:'start'})}
-function labSol(){const b=document.getElementById('solbox');if(b.innerHTML){b.innerHTML='';return}b.innerHTML=`<div class="qc" style="margin-top:14px"><span class="tag">Solution</span>${Object.entries(LB.sp.sol).map(([k,v])=>`<div class="m" style="margin:8px 0 4px;color:var(--a)">${esc(k)}</div><pre>configure terminal\n${esc(v)}\nend</pre>`).join('')}</div>`;b.scrollIntoView({behavior:'smooth',block:'start'})}
+function labSol(){const b=document.getElementById('solbox');if(b.innerHTML){b.innerHTML='';return}b.innerHTML=`<div class="qc" style="margin-top:14px"><span class="tag">Solution</span>${Object.entries(LB.sp.sol).map(([k,v])=>`<div class="m" style="margin:8px 0 4px;color:var(--a)">${esc(k)}</div><pre>configure terminal\n${esc(v)}\nend\nwrite memory</pre>`).join('')}</div>`;b.scrollIntoView({behavior:'smooth',block:'start'})}
 function labReset(){ask('Reset this lab?','All commands you entered in this lab will be erased.',()=>{LB.log=[];lsave();delete S[LB.id];save();labOpen(LB.id)})}
 
 function ask(t,m,yes){if(document.querySelector('.mask'))return;const e=document.createElement('div');e.className='mask';e.innerHTML=`<div class="dlg"><h3>${esc(t)}</h3><p>${esc(m)}</p><div class="r"><button id="dn">No</button><button class="y" id="dy">Yes</button></div></div>`;document.body.appendChild(e);const c=()=>e.remove();e.querySelector('#dn').onclick=c;e.onclick=ev=>{if(ev.target===e)c()};e.querySelector('#dy').onclick=()=>{c();yes()}}
@@ -765,4 +788,4 @@ function syncInit(){if(!FBCFG)return;if(localStorage.getItem(SYON)==='1'){SYST.s
  window.addEventListener('online',()=>{if(fb&&fb.auth.currentUser)syncRun()});
  window.addEventListener('pagehide',()=>{});}
 syncInit();
-</script><div id="ver">v2.2.17</div></body></html>
+</script><div id="ver">v2.2.19</div></body></html>
