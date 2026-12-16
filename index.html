@@ -153,7 +153,7 @@ function tmrTick(){let e=document.getElementById('tmr');if(!e){e=document.create
 setInterval(tmrTick,500);
 const tsBtn=()=>{const k=TS.chk[LB.id],last=TS.li>=TS.ls.length-1;return`<button class="main ${k?'g':'r'}" onclick="testNext()">${last?(TS.o==='labs'&&!TS.sc?'Next: questions':'Finish test'):'Next lab'}</button>`};
 function tsChk(all,pc){if(!TESTRET||!TS||!LB)return;if(TS.chk[LB.id]===undefined){TS.chk[LB.id]=all?1:0;TS.pct[LB.id]=pc}const b=document.querySelector('.dock.lbk .main');if(b)b.outerHTML=tsBtn()}
-function testStart(o){const qs=shuf(D.filter(x=>x.type!=='lab'&&GR(x))).slice(0,60),ls=shuf(D.filter(x=>x.type==='lab')).slice(0,6).map(x=>x.id);TS={o,qs,ls,li:0,chk:{},pct:{},sc:null,t0:Date.now(),view:true,fin:false};if(o==='labs')testLabs();else testQuiz()}
+function testStart(o){const qs=deck('ccna_deck_testq',D.filter(x=>x.type!=='lab'&&GR(x)),60),ls=deck('ccna_deck_testl',D.filter(x=>x.type==='lab'),6).map(x=>x.id);TS={o,qs,ls,li:0,chk:{},pct:{},sc:null,t0:Date.now(),view:true,fin:false};if(o==='labs')testLabs();else testQuiz()}
 function testQuiz(){TESTRET=false;TS.view=true;Q=TS.qs;i=0;sc={r:0,w:0,seen:new Set(),tq:1};show()}
 function testLabs(){TS.li=0;TESTRET=true;TS.view=true;labOpen(TS.ls[0])}
 function testNext(){if(!TS)return;if(TS.li<TS.ls.length-1){TS.li++;labOpen(TS.ls[TS.li]);return}
@@ -189,7 +189,7 @@ function show(){
   main=`<button class="main" id="chk" onclick="labOpen(${q.id})">Open lab simulator</button>`}
  h+='<div id="exp"></div>';$.innerHTML=h;if(q.type==='drag')dragInit(q);dock(`<button onclick="i=Math.max(0,i-1);show()">‹</button>${main}<button onclick="i++;show()">›</button>`);window.scrollTo(0,0)}
 function pick(k){if(done)return;const q=Q[i],n=q.ans.split(',').length;vib(8);
- if(n===1)sel=[k];else{sel=sel.includes(k)?sel.filter(x=>x!==k):[...sel,k]}
+ if(n===1){sel=[k];if(sc&&sc.tq){chk();return}}else{sel=sel.includes(k)?sel.filter(x=>x!==k):[...sel,k]}
  q.opts.forEach((_,j)=>document.getElementById('o'+j).classList.toggle('sel',sel.includes(j)))}
 function fin(q,good,bad){done=true;const ex=document.getElementById('exp');if(ex){ex.innerHTML=exHTML(q,bad);ex.scrollIntoView&&setTimeout(()=>ex.scrollIntoView({behavior:'smooth',block:'nearest'}),50)}S[q.id]=good?1:0;save();sc.seen=sc.seen||new Set();if(!sc.seen.has(q.id)){sc.seen.add(q.id);good?sc.r++:sc.w++}vib(good?15:[30,40,30]);
  const c=document.getElementById('chk');c.textContent=good?'✓ Correct · Next':'✗ Wrong · Next';c.classList.add(good?'g':'r');c.onclick=()=>{i++;show()}}
@@ -221,10 +221,14 @@ const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let C=null,tm=null;
 function stopT(){clearInterval(tm);tm=null}
+function deck(key,pool,n){let seen=[];try{seen=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}
+ const ss=new Set(seen);let fresh=shuf(pool.filter(x=>!ss.has(x.id))),pick=fresh.slice(0,n);
+ if(pick.length<n){const have=new Set(pick.map(x=>x.id));pick=pick.concat(shuf(pool.filter(x=>!have.has(x.id))).slice(0,n-pick.length));seen=pick.filter(x=>fresh.indexOf(x)<0).map(x=>x.id)}else seen=seen.concat(pick.map(x=>x.id));
+ try{localStorage.setItem(key,JSON.stringify([...new Set(seen)]))}catch(e){}return pick}
 function chStart(id){
  const c=CH.find(x=>x.id===id);let pool=D.filter(x=>x.type==='regular');
  if(c.multi)pool=pool.filter(x=>x.ans.includes(','));
- if(c.daily){const r=rng(+today().replace(/-/g,''));pool=pool.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}else pool=shuf(pool);
+ if(c.daily){const r=rng(+today().replace(/-/g,''));pool=pool.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}else pool=c.id==='marathon'?deck('ccna_deck_marathon',pool,c.cnt):shuf(pool);
  const n=c.cnt||(c.multi?pool.length:pool.length);
  C={tok:Math.random(),c,Q:pool.slice(0,n),i:0,ok:0,lives:c.lives||0,streak:0,best:0,t0:Date.now(),left:c.time||0,qleft:c.per||0,lock:false};
  stopT();tm=setInterval(tick,250);chShow()}
@@ -788,4 +792,4 @@ function syncInit(){if(!FBCFG)return;if(localStorage.getItem(SYON)==='1'){SYST.s
  window.addEventListener('online',()=>{if(fb&&fb.auth.currentUser)syncRun()});
  window.addEventListener('pagehide',()=>{});}
 syncInit();
-</script><div id="ver">v2.2.19</div></body></html>
+</script><div id="ver">v2.2.20</div></body></html>
